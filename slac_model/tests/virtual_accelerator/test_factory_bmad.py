@@ -9,7 +9,7 @@ from slac_db import device
 pytest.importorskip("pytao")
 pytest.importorskip("lume_bmad")
 
-from slac_model.virtual_accelerator import ACCESSOR_MAPPING, factory, actions
+from slac_model.virtual_accelerator import ACCESSOR_MAPPING, factory
 
 # Import HAS_BMAD to skip entire module if Bmad not available
 from slac_model.tests.virtual_accelerator.conftest import HAS_BMAD
@@ -18,6 +18,7 @@ pytestmark = pytest.mark.skipif(not HAS_BMAD, reason="Bmad not available")
 
 try:
     from lume_bmad.model import LUMEBmadModel
+    from slac_model.virtual_accelerator import bmad_actions
 except ImportError:
     pass
 
@@ -83,7 +84,7 @@ def test_get_model_and_variable_classes(simulator):
     # Test that we can get variable classes configured for the simulator.
     # get_variable_class returns a subclass with the conversion module bound per instance.
     QuadBCTRLSubclass = get_variable_class(simulator, "QuadrupoleBCTRLVariable")
-    assert issubclass(QuadBCTRLSubclass, actions.QuadrupoleBCTRLVariable)
+    assert issubclass(QuadBCTRLSubclass, bmad_actions.QuadrupoleBCTRLVariable)
     
     # Verify that instances have the conversion module bound
     var = QuadBCTRLSubclass(name="Q1", element_name="Q1")
@@ -108,7 +109,7 @@ def test_unsupported_simulator_raises_virtual_accelerator():
 )
 def test_accessor_mapping_classes_exist(class_name):
     """Ensure every configured action class is defined in actions.py."""
-    assert hasattr(actions, class_name), f"Missing action class: {class_name}"
+    assert hasattr(bmad_actions, class_name), f"Missing action class: {class_name}"
 
 
 def test_create_virtual_accelerator_matches_database(simulator, database_records, bmad_va, caplog):
@@ -127,7 +128,7 @@ def test_create_virtual_accelerator_matches_database(simulator, database_records
             if accessor in accessors:
                 pv = accessors[accessor]
                 assert pv, f"Empty PV for {name}.{accessor}"
-                expected_variable = (name, getattr(actions, class_name))
+                expected_variable = (name, getattr(bmad_actions, class_name))
                 if pv in expected:
                     assert expected[pv] == expected_variable, (
                         f"Conflicting accessor aliases for PV: {pv}"
@@ -147,7 +148,7 @@ def test_create_virtual_accelerator_matches_database(simulator, database_records
     actual = {
         pv: variable
         for pv, variable in accelerator.supported_variables.items()
-        if isinstance(variable, (actions.ScalarVariable, actions.EnumVariable))
+        if isinstance(variable, (bmad_actions.ScalarVariable, bmad_actions.EnumVariable))
     }
     assert actual.keys() == expected.keys()
     for pv, (element_name, variable_class) in expected.items():
@@ -175,13 +176,13 @@ def test_create_virtual_accelerator_matches_database(simulator, database_records
 
 
 LCAV_EXPECTED_FOR_K21_1 = {
-    "KLYS:LI21:11:ENLD":           actions.KlystronENLDVariable,
-    "KLYS:LI21:11:BEAMCODE1_STAT": actions.KlystronBeamcode1StatVariable,
-    "KLYS:LI21:11:BEAMCODE2_STAT": actions.KlystronBeamcode2StatVariable,
-    "KLYS:LI21:11:PHAS":           actions.KlystronPACTVariable,
-    "KLYS:LI21:11:PDES":           actions.KlystronPDESVariable,
-    "ACCL:LI21:1:L1S_PDES_DS0":    actions.KlystronPDESVariable,
-    "ACCL:LI21:1:L1S_PDES_DS1":    actions.KlystronPDESVariable,
+    "KLYS:LI21:11:ENLD":           bmad_actions.KlystronENLDVariable,
+    "KLYS:LI21:11:BEAMCODE1_STAT": bmad_actions.KlystronBeamcode1StatVariable,
+    "KLYS:LI21:11:BEAMCODE2_STAT": bmad_actions.KlystronBeamcode2StatVariable,
+    "KLYS:LI21:11:PHAS":           bmad_actions.KlystronPACTVariable,
+    "KLYS:LI21:11:PDES":           bmad_actions.KlystronPDESVariable,
+    "ACCL:LI21:1:L1S_PDES_DS0":    bmad_actions.KlystronPDESVariable,
+    "ACCL:LI21:1:L1S_PDES_DS1":    bmad_actions.KlystronPDESVariable,
 }
 
 
@@ -198,6 +199,25 @@ def test_lcav_variables_registered_for_k21_1(simulator, bmad_va):
             f"{pv}: got {type(variable).__name__}, expected {expected_class.__name__}"
         )
         assert variable.name == pv
+
+
+LCAV_LCAVITY_EXPECTED_PDES_PVS = {
+    "L0A": ["ACCL:IN20:300:L0A_PDES_DS0", "ACCL:IN20:300:L0A_PDES_DS1"],
+    "L0B": ["ACCL:IN20:400:L0B_PDES_DS0", "ACCL:IN20:400:L0B_PDES_DS1"],
+}
+
+
+@pytest.mark.parametrize("device_name", sorted(LCAV_LCAVITY_EXPECTED_PDES_PVS))
+def test_lcavity_lcav_pdes_variables_registered_and_readable(
+    bmad_va, device_name
+):
+    """L0A/L0B are LCAV in slac-db but Lcavity in Bmad; PDES PVs still work."""
+    for pv in LCAV_LCAVITY_EXPECTED_PDES_PVS[device_name]:
+        assert pv in bmad_va.supported_variables, f"missing {pv}"
+        variable = bmad_va.supported_variables[pv]
+        assert isinstance(variable, bmad_actions.KlystronPDESVariable)
+        assert variable.element_name == device_name
+        variable._get(bmad_va.simulator)
 
 
 def test_backend_function_validation_passes_for_valid_variables(simulator):
@@ -227,11 +247,7 @@ def test_backend_function_validation_fails_for_missing_get_function(simulator):
     """Verify that validation catches missing get_function in conversion module."""
     from slac_model.virtual_accelerator.backend_utils import (
         _validate_backend_functions,
-        _get_backend_config,
     )
-    
-    backend_config = _get_backend_config(simulator)
-    conversion_module = backend_config['conversion_module']
     
     # Create a mock conversion module without required functions
     class MockModuleWithoutGetFunction:
@@ -243,7 +259,7 @@ def test_backend_function_validation_fails_for_missing_get_function(simulator):
     # Validation should raise AttributeError for missing get_function
     with pytest.raises(AttributeError, match="get_quadrupole_bctrl.*not found"):
         _validate_backend_functions(
-            actions.QuadrupoleBCTRLVariable,
+            bmad_actions.QuadrupoleBCTRLVariable,
             mock_module,
             "QuadrupoleBCTRLVariable"
         )
@@ -265,7 +281,7 @@ def test_backend_function_validation_fails_for_missing_set_function(simulator):
     # Validation should raise AttributeError for missing set_function
     with pytest.raises(AttributeError, match="set_quadrupole_bctrl.*not found"):
         _validate_backend_functions(
-            actions.QuadrupoleBCTRLVariable,
+            bmad_actions.QuadrupoleBCTRLVariable,
             mock_module,
             "QuadrupoleBCTRLVariable"
         )
@@ -284,7 +300,7 @@ def test_backend_function_validation_skips_none_functions():
     # DummyEnumVariable has no get/set functions defined (uses custom _get/_set)
     # Validation should not raise an error since default is None
     _validate_backend_functions(
-        actions.DummyEnumVariable,
+        bmad_actions.DummyEnumVariable,
         mock_module,
         "DummyEnumVariable"
     )
@@ -318,22 +334,21 @@ def test_factory_skips_actions_with_validation_failures(simulator, caplog):
     When a variable class has missing backend functions, the factory logs a
     warning and continues creating other variables instead of failing entirely.
     """
-    from unittest.mock import patch
+    from unittest.mock import patch, MagicMock
     
-    # Patch get_variable_class to simulate a validation failure
-    with patch(
-        "slac_model.virtual_accelerator.factory.get_variable_class"
-    ) as mock_get_cls:
+    # Patch get_variable_class in the factory module to simulate a validation failure
+    with patch("slac_model.virtual_accelerator.factory.get_variable_class") as mock_get_cls:
+        # Store the original function for real calls
+        from slac_model.virtual_accelerator.backend_utils import get_variable_class as real_get_cls
+        
         # Make it raise AttributeError for QuadrupoleBCTRLVariable
-        def side_effect(simulator, class_name):
+        def side_effect(sim, class_name):
             if class_name == "QuadrupoleBCTRLVariable":
                 raise AttributeError(
-                    f"Backend function 'get_quadrupole_bctrl' required by "
-                    f"{class_name} not found in conversion module"
+                    f"Variable class 'QuadrupoleBCTRLVariable' not found in actions module"
                 )
-            # For other classes, return a real class
-            from slac_model.virtual_accelerator.backend_utils import get_variable_class as real_get
-            return real_get(simulator, class_name)
+            # For other classes, call the real function
+            return real_get_cls(sim, class_name)
         
         mock_get_cls.side_effect = side_effect
         
@@ -351,6 +366,6 @@ def test_factory_skips_actions_with_validation_failures(simulator, caplog):
         assert accelerator is not None
         # Verify that other variables were still created (e.g., BPM variables)
         assert any(
-            isinstance(var, actions.BPMXVariable)
+            isinstance(var, bmad_actions.BPMXVariable)
             for var in accelerator.supported_variables.values()
         ), "Other variables should still be created when one fails"
