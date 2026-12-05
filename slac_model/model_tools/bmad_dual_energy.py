@@ -32,16 +32,17 @@ logger = logging.getLogger(__name__)
 
 def cu_get_edes(beampath):
     """Read L1/L2/L3 EDES energies (GeV) from EPICS for the given beampath."""
-    import epics
-
-    L1_edes = epics.caget('BEND:LI21:231:EDES')
-    L2_edes = epics.caget('BEND:LI24:790:EDES')
-    L3_edes = None
-    if beampath == 'CU_HXR':
-        L3_edes = epics.caget('BEND:DMPH:400:EDES')
-    if beampath == 'CU_SXR':
-        L3_edes = epics.caget('BEND:DMPS:400:EDES')
-    return {'L1': L1_edes, 'L2': L2_edes, 'L3': L3_edes}
+    l3_pv = {
+        'CU_HXR': 'BEND:DMPH:400:EDES',
+        'CU_SXR': 'BEND:DMPS:400:EDES',
+    }[beampath]
+    pvs = ['BEND:LI21:231:EDES', 'BEND:LI24:790:EDES', l3_pv]
+    values = epics_data.get_live(pvs)
+    return {
+        'L1': values['BEND:LI21:231:EDES'],
+        'L2': values['BEND:LI24:790:EDES'],
+        'L3': values[l3_pv],
+    }
 
 
 def beta_match(tao, data, var, data_range, var_range):
