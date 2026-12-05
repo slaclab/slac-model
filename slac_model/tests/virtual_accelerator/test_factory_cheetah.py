@@ -58,7 +58,7 @@ def test_get_model_and_variable_classes(simulator):
     assert get_model_class(simulator) is LUMECheetahModel
     
     # Test that we can instantiate static variable classes directly.
-    # The static classes automatically load their conversion module via model_post_init().
+    # The static classes resolve their declared conversion module on first use.
     QuadBCTRLVariable = actions.QuadrupoleBCTRLVariable
     
     # Verify that instances have the conversion module bound
@@ -71,7 +71,7 @@ def test_get_model_and_variable_classes(simulator):
     sorted({name for mapping in ACCESSOR_MAPPING.values() for name in mapping.values()}),
 )
 def test_accessor_mapping_classes_exist(class_name):
-    """Ensure every configured action class is defined in actions.py."""
+    """Ensure every configured action class is defined in torch_actions.py."""
     assert hasattr(actions, class_name), f"Missing action class: {class_name}"
 
 

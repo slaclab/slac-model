@@ -1,3 +1,5 @@
+import warnings
+
 import slac_db.device as device
 
 
@@ -87,8 +89,8 @@ def get_model_pvs(devices, beampath=None):
         devices (list[str]): MAD device names (e.g. the return of
             `get_devices(beampath=..., device_type=...)`).
         beampath (str) optional: Beam path name used to resolve the
-            klystron beamcode (CU_HXR -> 1, CU_SXR -> 2). Required if
-            any device in the list is cavity-shaped.
+            klystron beamcode (CU_HXR -> 1, CU_SXR -> 2). Without it,
+            cavity-shaped devices are skipped with a warning.
 
     Returns:
         list[str]: PV names in input order; cavity entries contribute
@@ -98,11 +100,12 @@ def get_model_pvs(devices, beampath=None):
             seven PVs (image, n_bits, n_col, n_row, orient_x,
             orient_y, resolution).
 
-    Raises:
-        ValueError: If a cavity-shaped device is encountered without
-            a beampath beamcode mapping, or a device's `device_type`
-            is not supported (cavity-shaped, in `_MAGNET_DES_ATTRS`,
-            BPM, or PROF).
+    Warns:
+        UserWarning: For each skipped device: a cavity-shaped device
+            without a beampath beamcode mapping, or a device whose
+            `device_type` is not supported (cavity-shaped, in
+            `_MAGNET_DES_ATTRS`, BPM, or PROF). Skipped devices
+            contribute no PVs.
     """
     beamcode = (
         _BEAM_PATH_BEAMCODE.get(beampath.upper()) if beampath else None
@@ -117,11 +120,13 @@ def get_model_pvs(devices, beampath=None):
         cs_prefix = cs_name.split(":")[0] if cs_name else ""
         if cs_prefix in _CAVITY_CS_PREFIXES:
             if beamcode is None:
-                raise ValueError(
-                    f"beampath {beampath!r} is required for beamcode "
-                    f"resolution on cavity-shaped device {mad_name!r}. "
-                    f"Supported: {list(_BEAM_PATH_BEAMCODE)}."
+                warnings.warn(
+                    f"Skipping cavity-shaped device {mad_name!r}: beampath "
+                    f"{beampath!r} is required for beamcode resolution. "
+                    f"Supported: {list(_BEAM_PATH_BEAMCODE)}.",
+                    stacklevel=2,
                 )
+                continue
             for pv in _klys_pvs(d, beamcode):
                 if pv:
                     pvs.append(pv)
@@ -139,9 +144,10 @@ def get_model_pvs(devices, beampath=None):
                 if pv:
                     pvs.append(pv)
         else:
-            raise ValueError(
-                f"Unsupported device type {device_type!r} for device "
-                f"{mad_name!r} (cs_name={cs_name!r}). Supported: "
-                f"{', '.join(sorted(list(_MAGNET_DES_ATTRS) + ['BPM', 'PROF']))}."
+            warnings.warn(
+                f"Skipping device {mad_name!r}: unsupported device type "
+                f"{device_type!r} (cs_name={cs_name!r}). Supported: "
+                f"{', '.join(sorted(list(_MAGNET_DES_ATTRS) + ['BPM', 'PROF']))}.",
+                stacklevel=2,
             )
     return pvs

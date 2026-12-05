@@ -2,7 +2,7 @@
 
 This module provides action classes based on TorchScalarVariable from lume_torch
 that work with the Cheetah simulator. These variables automatically load the
-Cheetah conversion module on instantiation through model_post_init().
+Cheetah conversion module lazily on first use through a shared cache.
 
 The device-specific base mixins are defined in _actions_base.py. This module
 combines them with the backend-specific TorchScalarVariable base class to create
@@ -11,7 +11,7 @@ the final variable classes.
 Usage:
     from slac_model.virtual_accelerator.torch_actions import QuadrupoleBCTRLVariable
     
-    # Create a variable - conversion module is auto-loaded
+    # Create a variable - conversion module is resolved on first use
     quad_var = QuadrupoleBCTRLVariable(name="Q1", element_name="Q1_element")
     
     # Backend is already set up, ready to use
@@ -53,42 +53,24 @@ from slac_model.virtual_accelerator._actions_base import (
 )
 
 
-class ScalarVariable(LumeTorchScalarVariable, AgnosticSimulatorMixin):
+class ScalarVariable(AgnosticSimulatorMixin, LumeTorchScalarVariable):
     """Base torch scalar variable with Cheetah conversion module support.
     
-    Automatically loads the Cheetah conversion module during initialization
-    via model_post_init(), enabling direct variable creation without get_variable_class().
+    Resolves the Cheetah conversion module on first use, enabling direct
+    variable creation without get_variable_class().
     """
     
-    def model_post_init(self, __context) -> None:
-        """Load Cheetah conversion module on instantiation."""
-        try:
-            from slac_model.pv_conversion import cheetah
-            self.set_instance_conversion_module(cheetah)
-        except ImportError as e:
-            raise RuntimeError(
-                f"Cannot load Cheetah conversion module for {type(self).__name__}. "
-                f"Error: {e}"
-            ) from e
+    _conversion_module_path = "slac_model.pv_conversion.cheetah"
 
 
-class EnumVariable(LumeEnumVariable, AgnosticSimulatorMixin):
+class EnumVariable(AgnosticSimulatorMixin, LumeEnumVariable):
     """Base enum variable with Cheetah conversion module support.
     
-    Automatically loads the Cheetah conversion module during initialization
-    via model_post_init(), enabling direct variable creation without get_variable_class().
+    Resolves the Cheetah conversion module on first use, enabling direct
+    variable creation without get_variable_class().
     """
     
-    def model_post_init(self, __context) -> None:
-        """Load Cheetah conversion module on instantiation."""
-        try:
-            from slac_model.pv_conversion import cheetah
-            self.set_instance_conversion_module(cheetah)
-        except ImportError as e:
-            raise RuntimeError(
-                f"Cannot load Cheetah conversion module for {type(self).__name__}. "
-                f"Error: {e}"
-            ) from e
+    _conversion_module_path = "slac_model.pv_conversion.cheetah"
 
 
 # ============================================================================

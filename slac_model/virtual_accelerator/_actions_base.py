@@ -2,71 +2,60 @@
 
 This module contains:
 
-1. AgnosticSimulatorMixin - Handles instance-level conversion module binding
+1. AgnosticSimulatorMixin - Resolves class-declared backend conversion modules
 2. _ReadbackFromControlMixin - Common readback behavior for readback variables
 3. Device-specific base classes (mixins) - Define get/set functions, units, and other
    attributes for each device type. These are meant to be combined with a backend-
    specific ScalarVariable base class (from lume or lume_torch).
 
 Usage pattern:
-    # In a backend-specific module (actions.py or torch_actions.py):
+    # In a backend-specific module (bmad_actions.py or torch_actions.py):
     
-    class ScalarVariable(LumeScalarVariable, AgnosticSimulatorMixin):
-        def model_post_init(self, __context):
-            # Load backend conversion module
-            from slac_model.pv_conversion import bmad
-            self.set_instance_conversion_module(bmad)
+    class ScalarVariable(AgnosticSimulatorMixin, LumeScalarVariable):
+        _conversion_module_path = "slac_model.pv_conversion.bmad"
     
     class QuadrupoleBCTRLVariable(ScalarVariable, _QuadrupoleBCTRLVariableMixin):
         pass
 """
 
-from typing import Any
+from typing import Any, ClassVar
 from abc import ABC
+from functools import cache
+from importlib import import_module
+from types import ModuleType
 
-from pydantic import PrivateAttr
 from lume.actions import ReadOnlyActionMixin, WritableActionMixin
 
 
+@cache
+def _resolve_conversion_module(path: str) -> ModuleType:
+    return import_module(path)
+
+
 class AgnosticSimulatorMixin(ABC):
-    """Mixin that provides instance-level conversion module binding.
-    
-    This mixin allows variable instances to have their conversion module bound
-    at instantiation time rather than at class definition time. This enables
-    the same variable classes to work with different backends by just changing
-    which conversion module is bound to each instance.
-    
-    The _instance_conversion_module private attribute is never serialized
-    and will be re-established when the Variable is instantiated again via model_post_init().
+    """Resolve the backend declared by each variable class on first use.
+
+    The shared cache holds module objects outside instance state, so variables
+    can use ordinary deepcopy and serialization without copying Python modules.
+    Backend classes must declare _conversion_module_path. Missing optional
+    dependencies are reported when the conversion module is first requested.
     """
     element_name: str
-    # Pydantic private attribute - not a field, never serialized
-    _instance_conversion_module: Any = PrivateAttr(default=None)
+    _conversion_module_path: ClassVar[str | None] = None
 
-    def get_conversion_module(self) -> Any:
-        """Get the conversion module for this instance.
-        
-        Returns:
-            The instance-level conversion module.
-            
-        Raises:
-            RuntimeError: If no conversion module has been set.
-        """
-        if not hasattr(self, '_instance_conversion_module') or self._instance_conversion_module is None:
+    def get_conversion_module(self) -> ModuleType:
+        """Return the shared backend module without storing it on this instance."""
+        if self._conversion_module_path is None:
             raise RuntimeError(
-                f"Conversion module not set for {type(self).__name__}. "
-                f"Ensure this Variable is instantiated through the appropriate mechanism "
-                f"(direct instantiation with model_post_init(), or via get_variable_class())."
+                f"Conversion module path not set for {type(self).__name__}."
             )
-        return self._instance_conversion_module
-
-    def set_instance_conversion_module(self, module: Any) -> None:
-        """Set the instance-level conversion module.
-        
-        Args:
-            module: The conversion module for this instance.
-        """
-        self._instance_conversion_module = module
+        try:
+            return _resolve_conversion_module(self._conversion_module_path)
+        except ImportError as error:
+            raise RuntimeError(
+                f"Cannot load conversion module {self._conversion_module_path!r} "
+                f"for {type(self).__name__}. Error: {error}"
+            ) from error
 
     def _get(self, simulator: Any) -> Any:
         get_func_name = getattr(self, 'get_function', None)

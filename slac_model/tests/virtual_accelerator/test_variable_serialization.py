@@ -1,9 +1,9 @@
-"""Tests for Variable serialization round-trip with model_post_init() backend setup.
+"""Tests for Variable serialization round-trip with lazy backend resolution.
 
 This module tests that:
 1. Backend-dependent Variables can be directly instantiated
 2. Variables serialize with model_dump() and deserialize with model_validate()
-3. Backend conversion modules are automatically set up during deserialization
+3. Restored variables resolve the correct backend conversion modules
 4. Full model archives work with the new serialization approach
 """
 
@@ -29,8 +29,8 @@ if HAS_CHEETAH:
 # Guard Bmad imports
 if HAS_BMAD:
     try:
-        from slac_model.virtual_accelerator.actions import (
-            BmadQuadrupoleBCTRLVariable,
+        from slac_model.virtual_accelerator.bmad_actions import (
+            QuadrupoleBCTRLVariable as BmadQuadrupoleBCTRLVariable,
         )
     except ImportError:
         HAS_BMAD = False
@@ -41,12 +41,10 @@ class TestVariableDirectInstantiation:
     """Test that Variables can be directly instantiated without get_variable_class()."""
     
     def test_cheetah_quadrupole_instantiation(self):
-        """Variables can be directly instantiated with backend module auto-loaded."""
+        """Variables can be directly instantiated with lazy backend resolution."""
         var = QuadrupoleBCTRLVariable(name="Q1", element_name="Q1_element")
         assert var.name == "Q1"
         assert var.element_name == "Q1_element"
-        # Backend module should be automatically set up
-        assert hasattr(var, '_instance_conversion_module')
         assert var.get_conversion_module() is not None
     
     def test_cheetah_solenoid_instantiation(self):
@@ -54,14 +52,14 @@ class TestVariableDirectInstantiation:
         var = SolenoidBCTRLVariable(name="SOL1", element_name="SOLENOID")
         assert var.name == "SOL1"
         assert var.element_name == "SOLENOID"
-        assert hasattr(var, '_instance_conversion_module')
+        assert var.get_conversion_module() is not None
     
     def test_cheetah_cavity_instantiation(self):
         """Cavity Variables support direct instantiation."""
         var = CavityAREQVariable(name="CAV1", element_name="CAVITY_1")
         assert var.name == "CAV1"
         assert var.element_name == "CAVITY_1"
-        assert hasattr(var, '_instance_conversion_module')
+        assert var.get_conversion_module() is not None
     
     @pytest.mark.skipif(not HAS_BMAD, reason="Bmad not available")
     def test_bmad_quadrupole_instantiation(self):
@@ -69,7 +67,7 @@ class TestVariableDirectInstantiation:
         var = BmadQuadrupoleBCTRLVariable(name="Q2", element_name="Q2_element")
         assert var.name == "Q2"
         assert var.element_name == "Q2_element"
-        assert hasattr(var, '_instance_conversion_module')
+        assert var.get_conversion_module() is not None
 
 
 @pytest.mark.skipif(not HAS_CHEETAH, reason="Cheetah not available")
@@ -114,10 +112,7 @@ class TestVariableSerialization:
         var_original = QuadrupoleBCTRLVariable(name="Q5", element_name="Q5_element")
         
         # Export config
-        config = var_original.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config = var_original.model_dump(exclude_none=False)
         
         # Reconstruct using model_validate
         var_restored = QuadrupoleBCTRLVariable.model_validate(config)
@@ -127,56 +122,43 @@ class TestVariableSerialization:
         assert var_restored.element_name == var_original.element_name
         assert var_restored.read_only == var_original.read_only
         
-        # Backend should be set up automatically
-        assert hasattr(var_restored, '_instance_conversion_module')
         assert var_restored.get_conversion_module() is not None
     
     def test_solenoid_roundtrip(self):
         """Solenoid serialization roundtrip works correctly."""
         var_original = SolenoidBCTRLVariable(name="SOL2", element_name="SOL2_element")
         
-        config = var_original.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config = var_original.model_dump(exclude_none=False)
         
         var_restored = SolenoidBCTRLVariable.model_validate(config)
         
         assert var_restored.name == var_original.name
         assert var_restored.element_name == var_original.element_name
-        assert hasattr(var_restored, '_instance_conversion_module')
+        assert var_restored.get_conversion_module() is var_original.get_conversion_module()
     
     def test_cavity_roundtrip(self):
         """Cavity serialization roundtrip works correctly."""
         var_original = CavityAREQVariable(name="CAV2", element_name="CAVITY_2")
         
-        config = var_original.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config = var_original.model_dump(exclude_none=False)
         
         var_restored = CavityAREQVariable.model_validate(config)
         
         assert var_restored.name == var_original.name
         assert var_restored.element_name == var_original.element_name
-        assert hasattr(var_restored, '_instance_conversion_module')
+        assert var_restored.get_conversion_module() is var_original.get_conversion_module()
     
     @pytest.mark.skipif(not HAS_BMAD, reason="Bmad not available")
     def test_bmad_roundtrip(self):
         """Bmad Variables serialize/deserialize with correct backend module."""
         var_original = BmadQuadrupoleBCTRLVariable(name="Q6", element_name="Q6_element")
         
-        config = var_original.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config = var_original.model_dump(exclude_none=False)
         
         var_restored = BmadQuadrupoleBCTRLVariable.model_validate(config)
         
         assert var_restored.name == var_original.name
         assert var_restored.element_name == var_original.element_name
-        # Bmad backend should be set up
-        assert hasattr(var_restored, '_instance_conversion_module')
         conversion_module = var_restored.get_conversion_module()
         # Bmad module should be loaded
         assert conversion_module is not None
@@ -191,24 +173,15 @@ class TestVariableMultipleRoundtrips:
         var = QuadrupoleBCTRLVariable(name="Q7", element_name="Q7_element")
         
         # First roundtrip
-        config1 = var.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config1 = var.model_dump(exclude_none=False)
         var1 = QuadrupoleBCTRLVariable.model_validate(config1)
         
         # Second roundtrip
-        config2 = var1.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config2 = var1.model_dump(exclude_none=False)
         var2 = QuadrupoleBCTRLVariable.model_validate(config2)
         
         # Third roundtrip
-        config3 = var2.model_dump(exclude={
-            '_instance_conversion_module',
-            '_backend_conversion_module_path'
-        }, exclude_none=False)
+        config3 = var2.model_dump(exclude_none=False)
         var3 = QuadrupoleBCTRLVariable.model_validate(config3)
         
         # All should have the same fields
@@ -216,13 +189,12 @@ class TestVariableMultipleRoundtrips:
         assert var3.element_name == var.element_name
         assert var3.read_only == var.read_only
         
-        # Backend should still be set up
-        assert hasattr(var3, '_instance_conversion_module')
+        assert var3.get_conversion_module() is var.get_conversion_module()
 
 
 @pytest.mark.skipif(not HAS_CHEETAH, reason="Cheetah not available")
 class TestBackendModuleAutoLoading:
-    """Test that model_post_init() correctly auto-loads backend modules."""
+    """Test that variables resolve the correct backend on demand."""
     
     def test_cheetah_backend_loaded(self):
         """Cheetah Variables load Cheetah conversion module automatically."""
@@ -247,16 +219,13 @@ class TestBackendModuleAutoLoading:
         assert hasattr(conversion_module, '__name__')
         assert 'bmad' in conversion_module.__name__.lower() or hasattr(conversion_module, '__file__')
     
-    def test_model_validate_triggers_post_init(self):
-        """model_validate() triggers model_post_init() which loads backend."""
+    def test_model_validate_preserves_backend_resolution(self):
+        """A restored variable resolves its backend without serialized modules."""
         var_original = QuadrupoleBCTRLVariable(name="Q10", element_name="Q10_element")
         
         # Export without the conversion module
-        config = var_original.model_dump(exclude={
-            '_instance_conversion_module',
-        }, exclude_none=False)
+        config = var_original.model_dump(exclude_none=False)
         
-        # Reconstruct - model_validate should call model_post_init
         var_restored = QuadrupoleBCTRLVariable.model_validate(config)
         
         # Backend should be loaded even though we didn't explicitly set it

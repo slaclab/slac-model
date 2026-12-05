@@ -82,7 +82,7 @@ def test_get_model_and_variable_classes(simulator):
     assert get_model_class(simulator) is LUMEBmadModel
     
     # Test that we can get variable classes configured for the simulator.
-    # get_variable_class returns a subclass with the conversion module bound per instance.
+    # get_variable_class returns a backend class with a declared conversion module path.
     QuadBCTRLSubclass = get_variable_class(simulator, "QuadrupoleBCTRLVariable")
     assert issubclass(QuadBCTRLSubclass, bmad_actions.QuadrupoleBCTRLVariable)
     
@@ -108,7 +108,7 @@ def test_unsupported_simulator_raises_virtual_accelerator():
     sorted({name for mapping in ACCESSOR_MAPPING.values() for name in mapping.values()}),
 )
 def test_accessor_mapping_classes_exist(class_name):
-    """Ensure every configured action class is defined in actions.py."""
+    """Ensure every configured action class is defined in bmad_actions.py."""
     assert hasattr(bmad_actions, class_name), f"Missing action class: {class_name}"
 
 
