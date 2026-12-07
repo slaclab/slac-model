@@ -9,6 +9,8 @@ through the LTU. The public workflow is exposed as three functions:
   and energy-fudge each region to its EDES.
 * :func:`sxr_dual_energy_match_beta` — run the final beta match and
   optionally push ``q_LTUS`` BCTRLs back to EPICS.
+* :func:`apply_cu_sxr_dual_energy_match` — convenience wrapper that runs
+  all three stages and plots the staged β/E comparison.
 
 Each step accepts an optional caller-owned ``snapshots`` list that it
 appends stage β/E tuples to; pass the same list to all three and then
@@ -128,6 +130,31 @@ def sxr_dual_energy_match_beta(va, write_bctrl=False, snapshots=None):
         if write_bctrl:
             import epics
             epics.caput(pv_bctrl, quad_bctrl)
+
+
+def apply_cu_sxr_dual_energy_match(write_bctrl=False):
+    """Run the full CU-SXR dual-energy predictive match end-to-end.
+
+    Thin convenience wrapper that calls
+    :func:`sxr_dual_energy_match`, :func:`sxr_dual_energy_match_gain`,
+    and :func:`sxr_dual_energy_match_beta` in order, then renders the
+    staged β/E comparison via :func:`plot_beta_stages` and shows the
+    figures.
+
+    Parameters
+    ----------
+    write_bctrl : bool, default False
+        Forwarded to :func:`sxr_dual_energy_match_beta`; when ``True``
+        pushes matched ``q_LTUS`` quad BCTRLs to EPICS.
+    """
+    import matplotlib.pyplot as plt
+
+    snapshots = []
+    va = sxr_dual_energy_match(snapshots=snapshots)
+    sxr_dual_energy_match_gain(va, snapshots=snapshots)
+    sxr_dual_energy_match_beta(va, write_bctrl=write_bctrl, snapshots=snapshots)
+    plot_beta_stages(snapshots)
+    plt.show()
 
 
 def get_tao_var_ele_name(va, tao_variable, useit_opt=True):
