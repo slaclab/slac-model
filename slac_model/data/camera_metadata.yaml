@@ -1,0 +1,238 @@
+OTR0H04:
+  name: OTRS:HTR:330
+  n_row: 1944
+  n_col: 1472
+  resolution: 19.37
+  orient_x: Negative
+  orient_y: Negative
+OTR11B:
+  name: PROF:BC1B:470
+  n_row: 1944
+  n_col: 1472
+  resolution: 12.32
+  orient_x: Negative
+  orient_y: Negative
+OTR2:
+  name: OTRS:IN20:571
+  n_row: 1392
+  n_col: 1040
+  resolution: 12.66
+  orient_x: Negative
+  orient_y: Negative
+OTR3:
+  name: OTRS:IN20:621
+  n_row: 1392
+  n_col: 1040
+  resolution: 12.05
+  orient_x: Negative
+  orient_y: Negative
+OTR4:
+  name: OTRS:IN20:711
+  n_row: 1392
+  n_col: 1040
+  resolution: 16.91
+  orient_x: Negative
+  orient_y: Negative
+OTRC006:
+  name: PROF:COL0:535
+  n_row: 1944
+  n_col: 1472
+  resolution: 19.71
+  orient_x: Negative
+  orient_y: Negative
+OTRDG02:
+  name: OTRS:DIAG0:420
+  n_row: 1944
+  n_col: 1472
+  resolution: 17.48
+  orient_x: Negative
+  orient_y: Negative
+OTRDG04:
+  name: OTRS:DIAG0:525
+  n_row: 1944
+  n_col: 1472
+  resolution: 17.48
+  orient_x: Negative
+  orient_y: Negative
+OTRDMP:
+  name: OTRS:DMPH:695
+  n_row: 1024
+  n_col: 1024
+  resolution: 27.47
+  orient_x: Negative
+  orient_y: Negative
+OTRDMPB:
+  name: OTRS:DMPS:695
+  n_row: 1024
+  n_col: 1024
+  resolution: 28.65
+  orient_x: Positive
+  orient_y: Positive
+OTRDOG:
+  name: PROF:DOG:305
+  n_row: 1944
+  n_col: 1472
+  resolution: 4.5
+  orient_x: Negative
+  orient_y: Negative
+OTRH1:
+  name: OTRS:IN20:465
+  n_row: 1392
+  n_col: 1040
+  resolution: 18.59
+  orient_x: Positive
+  orient_y: Positive
+OTRH2:
+  name: OTRS:IN20:471
+  n_row: 1392
+  n_col: 1040
+  resolution: 19.16
+  orient_x: Positive
+  orient_y: Positive
+OTRSPDMP:
+  name: PROF:SLTD:897
+  n_row: 1392
+  n_col: 1040
+  resolution: 18.91
+  orient_x: Negative
+  orient_y: Negative
+PR10241:
+  name: PROF:IN10:241
+  n_row: 1388
+  n_col: 1038
+  resolution: 17.94
+  orient_x: Negative
+  orient_y: Negative
+PR10465:
+  name: PROF:IN10:465
+  n_row: 1292
+  n_col: 964
+  resolution: 16.81
+  orient_x: Negative
+  orient_y: Negative
+PR10471:
+  name: PROF:IN10:471
+  n_row: 1292
+  n_col: 964
+  resolution: 14.81
+  orient_x: Negative
+  orient_y: Negative
+PR10571:
+  name: PROF:IN10:571
+  n_row: 540
+  n_col: 436
+  resolution: 11.1732
+  orient_x: Negative
+  orient_y: Negative
+PR10711:
+  name: PROF:IN10:711
+  n_row: 1292
+  n_col: 964
+  resolution: 11.71
+  orient_x: Negative
+  orient_y: Negative
+PR11316:
+  name: PROF:LI11:316
+  n_row: 1292
+  n_col: 964
+  resolution: 17.94
+  orient_x: Negative
+  orient_y: Negative
+PR11334:
+  name: PROF:LI11:334
+  n_row: 338
+  n_col: 222
+  resolution: 17.94
+  orient_x: Negative
+  orient_y: Negative
+PR11342:
+  name: PROF:LI11:342
+  n_row: 436
+  n_col: 512
+  resolution: 17.94
+  orient_x: Negative
+  orient_y: Negative
+PRBRAM1:
+  name: PROF:SLTA:988
+  n_row: 694
+  n_col: 518
+  resolution: 3.45
+  orient_x: Negative
+  orient_y: Negative
+PRDAS12:
+  name: PROF:SPA:700
+  n_row: 1392
+  n_col: 1040
+  resolution: 4.65
+  orient_x: Negative
+  orient_y: Negative
+PRDAS14:
+  name: PROF:SPA:928
+  n_row: 1944
+  n_col: 1472
+  resolution: 25.08
+  orient_x: Negative
+  orient_y: Negative
+PRDAS17:
+  name: PROF:SLTA:395
+  n_row: 1944
+  n_col: 1472
+  resolution: 25.97
+  orient_x: Negative
+  orient_y: Negative
+YAG02:
+  name: YAGS:IN20:241
+  n_row: 1392
+  n_col: 1040
+  resolution: 18.07
+  orient_x: Negative
+  orient_y: Negative
+YAG03:
+  name: YAGS:IN20:351
+  n_row: 1392
+  n_col: 1040
+  resolution: 18.09
+  orient_x: Negative
+  orient_y: Negative
+YAGG1:
+  name: YAGS:IN20:841
+  n_row: 1392
+  n_col: 1040
+  resolution: 4.65
+  orient_x: Negative
+  orient_y: Negative
+YAGH1:
+  name: YAGS:HTR:625
+  n_row: 1944
+  n_col: 1472
+  resolution: 10.78
+  orient_x: Negative
+  orient_y: Negative
+YAGH2:
+  name: YAGS:HTR:675
+  n_row: 1944
+  n_col: 1472
+  resolution: 11.6
+  orient_x: Negative
+  orient_y: Negative
+YAGPSI:
+  name: YAGS:LTUH:743
+  n_row: 1944
+  n_col: 1472
+  resolution: 20.04
+  orient_x: Negative
+  orient_y: Negative
+YAGS1:
+  name: YAGS:IN20:921
+  n_row: 1392
+  n_col: 1040
+  resolution: 17.75
+  orient_x: Negative
+  orient_y: Negative
+YAGS2:
+  name: YAGS:IN20:995
+  n_row: 1392
+  n_col: 1040
+  resolution: 4.65
+  orient_x: Negative
+  orient_y: Negative
