@@ -184,11 +184,11 @@ def apply_cu_sxr_dual_energy_match(write_bctrl=False):
     sxr_dual_energy_match_gain(sxr_va, snapshots=snapshots)
     sxr_dual_energy_match_beta(sxr_va, snapshots=snapshots)
     plot_beta_stages(snapshots)
-    plt.show(block=False)
     if write_bctrl:
         write_q_ltus_bctrls(sxr_va)
     else:
         get_q_ltus_bctrls(sxr_va)
+    plt.show()
     return sxr_va
 
 
