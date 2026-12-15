@@ -71,21 +71,6 @@ def beta_match(tao, data, var, data_range, var_range):
     tao.cmd('run')
     tao.cmd('show merit')
 
-def sxr_dual_energy_match(snapshots=None):
-    """Instantiate the CU_SXR VA from BEGL2 to END.
-
-    When ``snapshots`` is a list, append a ``("Design", out)`` entry
-    where ``out`` is the dict returned by
-    ``sxr_va.get(["s_ele", "a.beta", "b.beta", "e_tot"])`` so the caller
-    can later render it with :func:`plot_beta_stages`.
-    """
-    logger.info("Generating Cu Linac Beamcode 1 LIVE model")
-    sxr_va = get_cu_sxr_bmad_va(start_element="BEGL2", end_element="END")
-    sxr_va.tao.cmd("set ele * field_master = False")
-    if snapshots is not None:
-        snapshots.append(("Design", sxr_va.get(["s_ele", "a.beta", "b.beta", "e_tot"])))
-    return sxr_va
-
 
 def sxr_dual_energy_match_gain(sxr_va, snapshots=None):
     """Apply live CU_HXR then CU_SXR energy gain PV snapshots and 
@@ -122,6 +107,7 @@ def sxr_dual_energy_match_gain(sxr_va, snapshots=None):
     cu_energy_fudge(cu_get_edes("CU_SXR"), sxr_va.tao)
 
 
+
 def sxr_dual_energy_match_beta(sxr_va, snapshots=None):
     """Run the WS32B beta match via ``q_LTUS``.
 
@@ -134,64 +120,6 @@ def sxr_dual_energy_match_beta(sxr_va, snapshots=None):
         snapshots.append(("CU_SXR", sxr_va.get(["s_ele", "a.beta", "b.beta", "e_tot"])))
 
 
-def get_q_ltus_bctrls(sxr_va):
-    """Return the matched ``q_LTUS`` BCTRL settings as ``{pv_bctrl: value}``.
-
-    Walks the ``q_LTUS`` Tao variable, resolves each quad's BCTRL PV via
-    :func:`slac_db.device.build_accessor`, reads the matched value out of
-    ``sxr_va``, and logs each ``quad pv: value`` line so the caller can
-    inspect the solution. Does **not** write to EPICS — pair with
-    :func:`write_q_ltus_bctrls` when you want to commit.
-    """
-    settings = {}
-    for quad in get_tao_var_ele_name(sxr_va, "q_LTUS"):
-        pv_bctrl = dev.build_accessor(quad)['bctrl']['cs_address']
-        quad_bctrl = sxr_va.get([pv_bctrl])[pv_bctrl]
-        print(f"   {quad} {pv_bctrl}: {quad_bctrl:7.2f}")
-        settings[pv_bctrl] = quad_bctrl
-    return settings
-
-
-def write_q_ltus_bctrls(sxr_va):
-    """Push each matched ``q_LTUS`` quad BCTRL from ``sxr_va`` to EPICS.
-
-    Call this after :func:`apply_cu_sxr_dual_energy_match` (or after
-    :func:`sxr_dual_energy_match_beta`) once the matched β/E figures
-    look right and you're ready to commit to the machine. Logging of
-    each ``quad pv: value`` is handled by :func:`get_q_ltus_bctrls`.
-    """
-    import epics
-    for pv_bctrl, value in get_q_ltus_bctrls(sxr_va).items():
-        epics.caput(pv_bctrl, value)
-
-
-def apply_cu_sxr_dual_energy_match(write_bctrl=False):
-    """Run the full CU-SXR dual-energy predictive match end-to-end.
-
-    Thin convenience wrapper that calls
-    :func:`sxr_dual_energy_match`, :func:`sxr_dual_energy_match_gain`,
-    and :func:`sxr_dual_energy_match_beta` in order, then renders the
-    staged β/E comparison via :func:`plot_beta_stages` and shows the
-    figures. When ``write_bctrl`` is ``True``, also calls
-    :func:`write_q_ltus_bctrls` to push the matched ``q_LTUS`` BCTRLs
-    to EPICS. Returns the matched VA so the caller can push later
-    themselves if ``write_bctrl`` was left ``False``.
-    """
-    import matplotlib.pyplot as plt
-
-    snapshots = []
-    sxr_va = sxr_dual_energy_match(snapshots=snapshots)
-    sxr_dual_energy_match_gain(sxr_va, snapshots=snapshots)
-    sxr_dual_energy_match_beta(sxr_va, snapshots=snapshots)
-    plot_beta_stages(snapshots)
-    if write_bctrl:
-        write_q_ltus_bctrls(sxr_va)
-    else:
-        get_q_ltus_bctrls(sxr_va)
-    plt.show()
-    return sxr_va
-
-
 def get_tao_var_ele_name(va, tao_variable, useit_opt=True):
     """Return Bmad element names for entries in Tao variable
     ``tao_variable`` whose ``useit_opt`` flag matches input."""
@@ -200,6 +128,58 @@ def get_tao_var_ele_name(va, tao_variable, useit_opt=True):
         for row in va.tao.var_v1_array(tao_variable)["data"]
         if row.get("useit_opt") == useit_opt
     ]
+
+def get_q_ltus_bctrls(sxr_va):
+    """Return the matched ``q_LTUS`` BCTRL settings as ``{pv_bctrl: value}``.
+
+    """
+    names = []
+    for quad in get_tao_var_ele_name(sxr_va, "q_LTUS"):
+        names.append(dev.build_accessor(quad)['bctrl']['cs_address'])
+
+    return sxr_va.get(names)
+
+def create_cu_sxr_dual_energy_match(
+    start_element="BEGL2",
+    end_element="END",
+    **kwargs
+):
+    """Create and run the full CU-SXR dual-energy predictive match.
+
+    Creates a SXR VA and runs the full dual-energy predictive match sequence, including gain and beta matching.
+
+    Parameters
+    ----------
+    start_element : str, optional
+        The starting element for the VA, by default "BEGL2".
+    end_element : str, optional
+        The ending element for the VA, by default "END".
+    **kwargs
+        Additional keyword arguments passed to the VA creation function.
+
+
+    Returns
+    -------
+    sxr_va : VA
+        The matched SXR VA after the full dual-energy predictive match.
+    snapshots : list[tuple[str, dict]]
+        The list of snapshots collected during the match. Can be used for plotting via `plot_beta_stages`.
+    """
+    # store snapshots of the VA state during the match
+    snapshots = []
+
+    # create the VA
+    logger.info("Generating Cu Linac Beamcode 1 LIVE model")
+    sxr_va = get_cu_sxr_bmad_va(start_element=start_element, end_element=end_element, **kwargs)
+    snapshots.append(("Design", sxr_va.get(["s_ele", "a.beta", "b.beta", "e_tot"])))
+
+    logger.info("Running CU-SXR dual-energy gain match")
+    sxr_dual_energy_match_gain(sxr_va, snapshots=snapshots)
+
+    logger.info("Running CU-SXR dual-energy beta match")
+    sxr_dual_energy_match_beta(sxr_va, snapshots=snapshots)
+
+    return sxr_va, snapshots
 
 
 def plot_beta_stages(snapshots):
