@@ -37,9 +37,11 @@ def get_cu_hxr_bmad_model(start_element: str, end_element: str):
 
 def get_cu_hxr_cheetah_model(start_element: str, end_element: str):
     import torch
-    from cheetah.accelerator import Segment
+    from cheetah.accelerator import Segment, Screen
     from cheetah.particles import ParticleBeam
     from lume_cheetah.simulator import CheetahSimulator
+    import yaml
+    from slac_model.data import CAMERA_METADATA
 
     segment = Segment.from_lattice_json(
         os.path.join(os.environ["LCLS_LATTICE"], "cheetah/nc_hxr.json")
@@ -50,6 +52,11 @@ def get_cu_hxr_cheetah_model(start_element: str, end_element: str):
         end_element = 'enddmph_2'
     
     segment = segment.subcell(start=start_element.lower(), end=end_element.lower())
+
+    cameras = yaml.safe_load(open(CAMERA_METADATA))  # keyed by device name, e.g. "OTR2"
+    for e in segment.elements:
+        if isinstance(e, Screen) and (cam := cameras.get(e.name.upper())):
+            e.metadata.update(orient_x=cam["orient_x"], orient_y=cam["orient_y"])
 
     # Create a default single particle beam at 6 MeV to match bmad
     initial_beam = ParticleBeam.from_twiss(

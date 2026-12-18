@@ -20,11 +20,12 @@ Usage:
 
 from lume.variables import EnumVariable as LumeEnumVariable
 from lume_torch.variables import TorchScalarVariable as LumeTorchScalarVariable
-
+from lume_torch.variables import TorchNDVariable as LumeTorchNDArrayVariable
 from slac_model.virtual_accelerator._actions_base import (
     AgnosticSimulatorMixin,
     _QuadrupoleBCTRLVariableMixin,
     _QuadrupoleBACTVariableMixin,
+    _QuadrupoleCTRLVariableMixin,
     _SolenoidBCTRLVariableMixin,
     _SolenoidBACTVariableMixin,
     _CavityAMPLVariableMixin,
@@ -50,6 +51,12 @@ from slac_model.virtual_accelerator._actions_base import (
     _CavityPREQReadbackVariableMixin,
     _DummyEnumVariableMixin,
     _CavityMODECFGVariableMixin,
+    _ScreenImageVariableMixin,
+    _ScreenResolutionVariableMixin,
+    _ScreenImageArrayRowSizeVariableMixin,
+    _ScreenImageArrayColSizeVariableMixin,
+    _ScreenOrientationXVariableMixin,
+    _ScreenOrientationYVariableMixin,
 )
 
 
@@ -73,6 +80,11 @@ class EnumVariable(AgnosticSimulatorMixin, LumeEnumVariable):
     _conversion_module_path = "slac_model.pv_conversion.cheetah"
 
 
+class NDArrayVariable(AgnosticSimulatorMixin, LumeTorchNDArrayVariable):
+    """Base NDArray variable with Cheetah conversion module support."""
+    _conversion_module_path = "slac_model.pv_conversion.cheetah"
+
+
 # ============================================================================
 # Quadrupole Variables
 # ============================================================================
@@ -86,6 +98,8 @@ class QuadrupoleBCTRLVariable(ScalarVariable, _QuadrupoleBCTRLVariableMixin):
 class QuadrupoleBACTVariable(QuadrupoleBCTRLVariable, _QuadrupoleBACTVariableMixin):
     """Action that operates on the BACT property of Quadrupoles"""
 
+class QuadrupoleCTRLVariable(EnumVariable, _QuadrupoleCTRLVariableMixin):
+    """Action that operates on the CTRL property of Quadrupoles"""
 
 # ============================================================================
 # Solenoid Variables
@@ -236,4 +250,39 @@ class DummyEnumVariable(_DummyEnumVariableMixin, EnumVariable):
 class CavityMODECFGVariable(EnumVariable, _CavityMODECFGVariableMixin):
     """
     Action that operates on the mode configuration property of a cavity.
+    """
+
+
+# ============================================================================
+# Screen Variables
+# ============================================================================
+
+class ScreenImageVariable(ScalarVariable, _ScreenImageVariableMixin):
+    """
+    Screen image readback.
+    """
+
+class ScreenResolutionVariable(ScalarVariable, _ScreenResolutionVariableMixin):
+    """
+    Screen resolution readback.
+    """
+
+class ScreenImageArrayRowSizeVariable(ScalarVariable, _ScreenImageArrayRowSizeVariableMixin):
+    """
+    Screen image array rowsize.
+    """
+
+class ScreenImageArrayColSizeVariable(ScalarVariable, _ScreenImageArrayColSizeVariableMixin):
+    """
+    Screen image array colsize.
+    """
+
+class ScreenOrientationXVariable(EnumVariable, _ScreenOrientationXVariableMixin):
+    """
+    Screen x orientation.
+    """
+
+class ScreenOrientationYVariable(EnumVariable, _ScreenOrientationYVariableMixin):
+    """
+    Screen y orientation.
     """

@@ -13,6 +13,8 @@ from typing import Any, Type
 from lume.model import LUMEModel
 from lume.variables import Variable
 
+from slac_model.virtual_accelerator import ACCESSOR_MAPPING, CHEETAH_ACCESSOR_MAPPING
+
 
 def get_backend_config(simulator: Any) -> dict[str, Any]:
     """Get backend configuration based on simulator type.
@@ -30,6 +32,7 @@ def get_backend_config(simulator: Any) -> dict[str, Any]:
             - 'conversion_module': The conversion module for get/set functions
             - 'actions_module': The actions module with variable class definitions
             - 'backend_name': String identifier for the backend
+            - 'accessor_mapping': Device type -> accessor -> variable class name
             
     Raises:
         ValueError: If the simulator type is not supported.
@@ -49,6 +52,7 @@ def get_backend_config(simulator: Any) -> dict[str, Any]:
                 'conversion_module': bmad,
                 'actions_module': bmad_actions,
                 'backend_name': 'bmad',
+                'accessor_mapping': ACCESSOR_MAPPING,
             }
     except ImportError:
         pass
@@ -68,6 +72,7 @@ def get_backend_config(simulator: Any) -> dict[str, Any]:
                 'conversion_module': cheetah,
                 'actions_module': torch_actions,
                 'backend_name': 'cheetah',
+                'accessor_mapping': CHEETAH_ACCESSOR_MAPPING,
             }
     except ImportError:
         pass
@@ -122,6 +127,21 @@ def get_variable_class(
     _validate_backend_functions(variable_class, conversion_module, variable_class_name)
     
     return variable_class
+
+
+def get_accessor_mapping(simulator: Any) -> dict[str, dict[str, str]]:
+    """Get the device type -> accessor -> variable class mapping for the backend.
+
+    Args:
+        simulator: The simulator instance.
+
+    Returns:
+        The accessor mapping supported by this simulator's backend.
+
+    Raises:
+        ValueError: If simulator type is unsupported.
+    """
+    return get_backend_config(simulator)['accessor_mapping']
 
 
 def get_model_class(simulator: Any) -> Type[LUMEModel]:

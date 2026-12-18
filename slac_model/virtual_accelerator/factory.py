@@ -10,11 +10,11 @@ from typing import Any
 from slac_db.device import get_all_accessors, get_attribute, get_devices
 from lume.model import LUMEModel
 from slac_model.virtual_accelerator.backend_utils import (
+    get_accessor_mapping,
     get_model_class,
     get_simulator_device_names,
     get_variable_class,
 )
-from . import ACCESSOR_MAPPING
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +43,7 @@ def create_virtual_accelerator(simulator: Any, beampath: str) -> LUMEModel:
     # get device names and model class for the simulator
     simulated_device_names = get_simulator_device_names(simulator)
     lume_model_class = get_model_class(simulator)
+    backend_accessor_mapping = get_accessor_mapping(simulator)
 
     known_devices = set(get_devices(include_inactive=True, beampath=beampath))
 
@@ -52,9 +53,10 @@ def create_virtual_accelerator(simulator: Any, beampath: str) -> LUMEModel:
         if device_name not in known_devices:
             continue
         device_type = get_device_type(device_name)
-        accessor_mapping = ACCESSOR_MAPPING.get(device_type, {})
+        accessor_mapping = backend_accessor_mapping.get(device_type, {})
         if not accessor_mapping:
             continue
+        # custom logic here for screen accessor? need to create from 
         device_accessors = get_all_accessors(device_name)
         missing_accessors = accessor_mapping.keys() - device_accessors.keys()
         if missing_accessors:

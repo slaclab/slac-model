@@ -68,3 +68,18 @@ ACCESSOR_MAPPING = {
         "phase_desired_beamcode2": "KlystronPDESVariable",
     }
 }
+
+# Cheetah extends the shared mapping with screens and a CTRL enum that accepts
+# magnet commands (e.g. TRIM). These are not implemented for Bmad yet.
+CHEETAH_ACCESSOR_MAPPING = {
+    **ACCESSOR_MAPPING,
+    "QUAD": {**ACCESSOR_MAPPING["QUAD"], "ctrl": "QuadrupoleCTRLVariable"},
+    "PROF": {
+        "image": "ScreenImageVariable",
+        "resolution": "ScreenResolutionVariable",
+        "n_row": "ScreenImageArrayRowSizeVariable",
+        "n_col": "ScreenImageArrayColSizeVariable",
+        "orient_x": "ScreenOrientationXVariable",
+        "orient_y": "ScreenOrientationYVariable",
+    },
+}

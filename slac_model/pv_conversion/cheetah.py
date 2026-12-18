@@ -148,16 +148,47 @@ get_cavity_preq_readback = get_cavity_preq
 @validate_element(element_type="screen")
 def get_screen_image(simulator, element_name: str, shape=None, pixel_size=None):
 	# shape/pixel_size are accepted for backend-signature parity but unused: Cheetah screens carry their own geometry.
-	return _get_element(simulator, element_name).reading.mT * 65535
-
+	# Transpose Cheetah's (y, x) reading to (x, y): slac-devices and slac-measurements treat image axis 0 as x.
+	image = _get_element(simulator, element_name).reading.mT * 65535
+	# Undo in advance the flip slac-devices applies on "Negative" axes, so the served image
+	# looks like the raw camera image and slac-devices recovers beam coordinates, as on the machine.
+	if get_screen_orientation_x(simulator, element_name) == "Negative":
+		image = image.flip(-2)
+	if get_screen_orientation_y(simulator, element_name) == "Negative":
+		image = image.flip(-1)
+	return image
 
 def get_screen_image_array_size(simulator, element_name: str, shape=None, index: int = 0):
 	return _get_element(simulator, element_name).resolution[index]
 
+def get_screen_image_array_col_size(simulator, element_name: str, shape=None):
+	# n_col (ArraySize1) is image axis 0 after the transpose in get_screen_image: the x pixel count.
+	return _get_element(simulator, element_name).resolution[0]
+
+def get_screen_image_array_row_size(simulator, element_name: str, shape=None):
+	# n_row (ArraySize0) is image axis 1: the y pixel count.
+	return _get_element(simulator, element_name).resolution[1]
 
 def get_screen_resolution(simulator, element_name: str, pixel_size=None) -> torch.Tensor:
 	return _get_element(simulator, element_name).pixel_size[0] * 1e6
 
+
+@validate_element(element_type="screen")
+def get_screen_orientation_x(simulator, element_name: str) -> str:
+	# Machine X_ORIENT, stored in the element metadata by the model builder; Cheetah itself has no orientation.
+	return _get_element(simulator, element_name).metadata.get("orient_x", "Positive")
+
+
+@validate_element(element_type="screen")
+def get_screen_orientation_y(simulator, element_name: str) -> str:
+	# Machine Y_ORIENT, stored in the element metadata by the model builder; Cheetah itself has no orientation.
+	return _get_element(simulator, element_name).metadata.get("orient_y", "Positive")
+
+def set_screen_orientation_x(simulator, element_name: str, value: str):
+	_get_element(simulator, element_name).metadata["orient_x"] = value
+
+def set_screen_orientation_y(simulator, element_name: str, value: str):
+	_get_element(simulator, element_name).metadata["orient_y"] = value
 
 def get_cavity_modecfg(simulator, element_name: str) -> str:
 	return "ACCEL_STDBY"
@@ -205,6 +236,16 @@ def get_bmax(simulator, element_name: str) -> torch.Tensor:
 def get_control_state(simulator, element_name: str) -> str:
 	"""Get control state of a magnet (dummy value: always 'Remote')."""
 	return "Remote"
+
+
+def get_quadrupole_ctrl(simulator, element_name: str) -> str:
+	"""Get quadrupole control state (always 'Ready': no ramp in simulation)."""
+	return "Ready"
+
+
+def set_quadrupole_ctrl(simulator, element_name: str, value: str) -> None:
+	"""Accept CTRL commands as no-ops; the simulation has no ramp, so CTRL always reads 'Ready'."""
+	pass
 
 
 def get_bpm_tmit(simulator, element_name: str) -> torch.Tensor:

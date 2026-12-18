@@ -117,6 +117,15 @@ class _QuadrupoleBACTVariableMixin(_ReadbackFromControlMixin):
     """Mixin for quadrupole strength readback variables."""
     pass
 
+class _QuadrupoleCTRLVariableMixin(WritableActionMixin):
+    """Mixin for quadrupole control variables."""
+    get_function: str = "get_quadrupole_ctrl"
+    set_function: str = "set_quadrupole_ctrl"
+    options: list[str] = [
+    "Ready", "TRIM", "PERTURB", "BCON_TO_BDES", "SAVE_BDES", 
+    "LOAD_BDES","UNDO_BDES", "DAC_ZERO", "CALIB", "STDZ", "RESET",
+    ]
+    default_value: str = "Ready"
 
 class _SolenoidBCTRLVariableMixin(WritableActionMixin):
     """Mixin for solenoid strength control variables."""
@@ -282,3 +291,38 @@ class _CavityMODECFGVariableMixin(WritableActionMixin):
     get_function: str = "get_cavity_modecfg"
     set_function: str = "set_cavity_modecfg"
 
+
+class _ScreenImageVariableMixin(ReadOnlyActionMixin):
+    """Mixin for screen image readback variables."""
+    # no more concept of attributes, just functions
+    get_function: str = "get_screen_image"
+
+
+class _ScreenResolutionVariableMixin(ReadOnlyActionMixin):
+    """Mixin for screen resolution readback variables."""
+    get_function: str = "get_screen_resolution"
+
+
+class _ScreenImageArrayRowSizeVariableMixin(ReadOnlyActionMixin):
+    """Mixin for screen image array size."""
+    get_function: str = "get_screen_image_array_row_size"
+    unit: str = "pixels"
+
+class _ScreenImageArrayColSizeVariableMixin(ReadOnlyActionMixin):
+    """Mixin for screen image array size."""
+    get_function: str = "get_screen_image_array_col_size"
+    unit: str = "pixels"
+
+class _ScreenOrientationXVariableMixin(WritableActionMixin):
+    """Mixin for screen x orientation (X_ORIENT)."""
+    get_function: str = "get_screen_orientation_x"
+    set_function: str = "set_screen_orientation_x"
+    options: list[str] = ["Positive", "Negative"]
+    default_value: str = "Positive"
+
+class _ScreenOrientationYVariableMixin(WritableActionMixin):
+    """Mixin for screen y orientation (Y_ORIENT)."""
+    get_function: str = "get_screen_orientation_y"
+    set_function: str = "set_screen_orientation_y"
+    options: list[str] = ["Positive", "Negative"]
+    default_value: str = "Positive"

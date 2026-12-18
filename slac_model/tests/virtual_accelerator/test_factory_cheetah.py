@@ -9,7 +9,7 @@ from slac_db import device
 pytest.importorskip("lume_cheetah")
 pytest.importorskip("lume_torch")
 
-from slac_model.virtual_accelerator import ACCESSOR_MAPPING, factory
+from slac_model.virtual_accelerator import CHEETAH_ACCESSOR_MAPPING, factory
 from slac_model.virtual_accelerator import torch_actions as actions
 
 # Skip entire module if Cheetah is not available
@@ -41,7 +41,7 @@ def database_records(simulator):
     }
     
     # Supported device types for Cheetah backend
-    supported_types = {k for k in ACCESSOR_MAPPING.keys() if k != "LCAV"}
+    supported_types = {k for k in CHEETAH_ACCESSOR_MAPPING.keys() if k != "LCAV"}
     
     return {
         name: (device_type, device.get_all_accessors(name))
@@ -68,7 +68,7 @@ def test_get_model_and_variable_classes(simulator):
 
 @pytest.mark.parametrize(
     "class_name",
-    sorted({name for mapping in ACCESSOR_MAPPING.values() for name in mapping.values()}),
+    sorted({name for mapping in CHEETAH_ACCESSOR_MAPPING.values() for name in mapping.values()}),
 )
 def test_accessor_mapping_classes_exist(class_name):
     """Ensure every configured action class is defined in torch_actions.py."""
@@ -103,7 +103,7 @@ def test_create_virtual_accelerator_matches_database(simulator, database_records
     """Compare generated PV variables with Cheetah-supported CU_HXR records.
 
     Expected PV names come from slac-db (excluding klystrons), while supported
-    accessors and action classes follow ACCESSOR_MAPPING. Cavity mode controls
+    accessors and action classes follow CHEETAH_ACCESSOR_MAPPING. Cavity mode controls
     are excluded because Cheetah has no setter. Accessor aliases may share a PV
     only when they refer to the same element and variable class.
     """
@@ -111,7 +111,7 @@ def test_create_virtual_accelerator_matches_database(simulator, database_records
     covered_types = set()
     missing = {}
     for name, (device_type, accessors) in database_records.items():
-        mapping = ACCESSOR_MAPPING.get(device_type, {})
+        mapping = CHEETAH_ACCESSOR_MAPPING.get(device_type, {})
         for accessor, class_name in mapping.items():
             if class_name == "CavityMODECFGVariable":
                 continue
